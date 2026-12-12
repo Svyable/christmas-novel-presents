@@ -1,0 +1,23 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: false
+      - name: Build presents (core-only)
+        run: |
+          for f in secret-santa-pair-swap/PairSwap.lean ribbon-deficit/RibbonDeficit.lean ornament-moment/OrnamentMoment.lean garland-parity/GarlandParity.lean; do
+            echo "== $f"
+            lean -DwarningAsError=true "$f"
+          done
+      - name: Checker both modes
+        run: |
+          python3 check_presents.py
+          python3 -O check_presents.py
+      - name: No sorry/admit/native_decide
+        run: |
+          if grep -RInE '\b(sorry|admit|native_decide)\b' --include='*.lean' .; then exit 1; fi
